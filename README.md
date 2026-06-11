@@ -120,6 +120,32 @@ See [docs/demo-script.md](docs/demo-script.md) for the complete safe demo flow.
 - `ARGUS-004` correlated 20 FileCreate events from one process within a
   10-second window while processing 150 recent events.
 
+## Demo Evidence
+
+### Test Suite
+
+Test suite passing with 33 tests.
+
+![Test suite passing with 33 tests](docs/screenshots/tests-passing.png)
+
+### Live ARGUS-002 Alert
+
+Live `ARGUS-002` encoded PowerShell alert.
+
+![Live ARGUS-002 encoded PowerShell alert](docs/screenshots/argus-002-alert.png)
+
+### Live ARGUS-004 Alert
+
+Live `ARGUS-004` file-burst alert from real Sysmon Event ID 11 telemetry.
+
+![Live ARGUS-004 file-burst alert from real Sysmon Event ID 11 telemetry](docs/screenshots/argus-004-alert.png)
+
+### Project Overview
+
+README / project overview.
+
+![README and project overview](docs/screenshots/readme-preview.png)
+
 ## Safety Boundaries
 
 - Alert-only behavior; Argus does not terminate or isolate processes.
@@ -146,7 +172,7 @@ See [docs/demo-script.md](docs/demo-script.md) for the complete safe demo flow.
 - Tune detections against broader benign baselines.
 - Add more representative saved Sysmon fixtures.
 - Improve configuration portability for different lab paths.
-- Add screenshots and a visual architecture diagram.
+- Add a visual architecture diagram.
 - Package a documented GitHub release.
 
 ## Disclaimer
