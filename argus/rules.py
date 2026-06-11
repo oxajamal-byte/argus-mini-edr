@@ -13,11 +13,23 @@ Rule = Callable[[Event, EngineState], Alert | None]
 
 
 def _timestamp(event: Event) -> str:
-    return str(event.get("timestamp") or datetime.now(timezone.utc).isoformat())
+    return str(_field(event, "UtcTime", "timestamp") or datetime.now(timezone.utc).isoformat())
 
 
 def _windows_name(path: Any) -> str:
     return PureWindowsPath(str(path or "")).name.lower()
+
+
+def _field(event: Event, *names: str, default: Any = "") -> Any:
+    for name in names:
+        if name in event:
+            return event[name]
+    return default
+
+
+def _common_evidence(event: Event) -> dict[str, Any]:
+    fields = ("EventID", "UtcTime", "Computer", "User", "ProcessGuid", "ProcessId")
+    return {field: event[field] for field in fields if field in event}
 
 
 def suspicious_office_child(event: Event, state: EngineState) -> Alert | None:
@@ -25,8 +37,10 @@ def suspicious_office_child(event: Event, state: EngineState) -> Alert | None:
 
     office_parents = {"winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe"}
     suspicious_children = {"powershell.exe", "pwsh.exe", "cmd.exe", "wscript.exe", "mshta.exe"}
-    parent = _windows_name(event.get("parent_image"))
-    child = _windows_name(event.get("image"))
+    parent_image = _field(event, "ParentImage", "parent_image")
+    image = _field(event, "Image", "image")
+    parent = _windows_name(parent_image)
+    child = _windows_name(image)
 
     if event.get("event_type") != "process_create" or parent not in office_parents:
         return None
@@ -38,18 +52,35 @@ def suspicious_office_child(event: Event, state: EngineState) -> Alert | None:
         rule_id="ARGUS-001",
         rule_name="Suspicious Office Child Process",
         severity="high",
-        mitre_technique="T1204.002 / T1059",
-        description=f"{parent} spawned suspicious interpreter {child}.",
-        evidence={"parent_image": event.get("parent_image"), "image": event.get("image"), "command_line": event.get("command_line", "")},
-        action_taken="alert_only",
+        confidence="high",
+        mitre_technique="T1204.002, T1059",
+        mitre_tactic="Execution",
+        description=f"{parent} created {child}, an unusual Office child-process relationship.",
+        why_it_matters="Office applications are frequently used as an initial execution path for script interpreters and command shells.",
+        evidence={
+            **_common_evidence(event),
+            "Image": image,
+            "CommandLine": _field(event, "CommandLine", "command_line"),
+            "ParentImage": parent_image,
+            "ParentCommandLine": _field(event, "ParentCommandLine", "parent_command_line"),
+        },
+        recommended_triage=[
+            "Confirm whether the user intentionally opened a document that required automation.",
+            "Review the child command line and related process tree.",
+            "Check the document source and nearby endpoint alerts.",
+        ],
+        false_positive_notes="Legitimate Office add-ins, macros, and administrative workflows can create command shells or script interpreters.",
+        action_taken="Alert logged; no automated response.",
     )
 
 
 def encoded_powershell(event: Event, state: EngineState) -> Alert | None:
     """Detect PowerShell launched with an encoded-command switch."""
 
-    image = _windows_name(event.get("image"))
-    command_line = str(event.get("command_line", "")).lower()
+    image_path = _field(event, "Image", "image")
+    command_line_value = _field(event, "CommandLine", "command_line")
+    image = _windows_name(image_path)
+    command_line = str(command_line_value).lower()
     encoded_switches = (" -enc ", " -encodedcommand ", " /enc ", " /encodedcommand ")
 
     padded_command = f" {command_line} "
@@ -63,10 +94,25 @@ def encoded_powershell(event: Event, state: EngineState) -> Alert | None:
         rule_id="ARGUS-002",
         rule_name="Encoded PowerShell Command",
         severity="high",
+        confidence="medium",
         mitre_technique="T1059.001",
-        description="PowerShell was launched with an encoded-command switch.",
-        evidence={"image": event.get("image"), "command_line": event.get("command_line", "")},
-        action_taken="alert_only",
+        mitre_tactic="Execution",
+        description="PowerShell was started with an encoded-command parameter.",
+        why_it_matters="Encoded commands reduce command-line visibility and are commonly reviewed during investigations for concealed script execution.",
+        evidence={
+            **_common_evidence(event),
+            "Image": image_path,
+            "CommandLine": command_line_value,
+            "ParentImage": _field(event, "ParentImage", "parent_image"),
+            "ParentCommandLine": _field(event, "ParentCommandLine", "parent_command_line"),
+        },
+        recommended_triage=[
+            "Decode the command in an isolated analysis workflow without executing it.",
+            "Review the parent process and initiating user.",
+            "Correlate with PowerShell logging and subsequent process or network activity.",
+        ],
+        false_positive_notes="Software deployment tools and administrators may use encoded PowerShell for reliable argument handling.",
+        action_taken="Alert logged; no automated response.",
     )
 
 
@@ -75,7 +121,8 @@ def lsass_access_placeholder(event: Event, state: EngineState) -> Alert | None:
 
     if event.get("event_type") != "process_access":
         return None
-    if _windows_name(event.get("target_image")) != "lsass.exe":
+    target_image = _field(event, "TargetImage", "target_image")
+    if _windows_name(target_image) != "lsass.exe":
         return None
 
     return Alert(
@@ -83,10 +130,24 @@ def lsass_access_placeholder(event: Event, state: EngineState) -> Alert | None:
         rule_id="ARGUS-003",
         rule_name="LSASS Process Access",
         severity="critical",
+        confidence="medium",
         mitre_technique="T1003.001",
-        description="A process-access event targeted LSASS; validate the source process and access rights.",
-        evidence={"source_image": event.get("source_image"), "target_image": event.get("target_image"), "granted_access": event.get("granted_access", "")},
-        action_taken="alert_only",
+        mitre_tactic="Credential Access",
+        description="A process requested access to the LSASS process.",
+        why_it_matters="Access to LSASS can be associated with credential dumping, but legitimate security and diagnostic software may also access it.",
+        evidence={
+            **_common_evidence(event),
+            "Image": _field(event, "Image", "source_image", "image"),
+            "TargetImage": target_image,
+            "GrantedAccess": _field(event, "GrantedAccess", "granted_access"),
+        },
+        recommended_triage=[
+            "Validate the source process path, signer, and expected function.",
+            "Interpret the requested access mask and compare it with approved software.",
+            "Review related process, logon, and endpoint security events.",
+        ],
+        false_positive_notes="Endpoint security, backup, monitoring, and diagnostic products may legitimately access LSASS.",
+        action_taken="Alert logged; no automated response.",
     )
 
 
@@ -94,7 +155,7 @@ def ransomware_burst_placeholder(event: Event, state: EngineState) -> Alert | No
     """Placeholder detection for a high-volume file modification event."""
 
     threshold = int(state.get("ransomware_burst_threshold", 20))
-    count = int(event.get("file_modification_count", 0))
+    count = int(_field(event, "file_modification_count", default=0))
     if event.get("event_type") != "file_modification_burst" or count < threshold:
         return None
 
@@ -103,10 +164,26 @@ def ransomware_burst_placeholder(event: Event, state: EngineState) -> Alert | No
         rule_id="ARGUS-004",
         rule_name="Ransomware-like File Modification Burst",
         severity="critical",
+        confidence="medium",
         mitre_technique="T1486",
-        description=f"Observed {count} file modifications in a telemetry-defined burst.",
-        evidence={"image": event.get("image"), "file_modification_count": count, "scope": event.get("scope", "")},
-        action_taken="alert_only",
+        mitre_tactic="Impact",
+        description=f"A single process was associated with {count} file modifications in a short time window.",
+        why_it_matters="A rapid burst of file changes can indicate data encryption or destructive activity and warrants prompt validation.",
+        evidence={
+            **_common_evidence(event),
+            "Image": _field(event, "Image", "image"),
+            "CommandLine": _field(event, "CommandLine", "command_line"),
+            "file_modification_count": count,
+            "time_window_seconds": _field(event, "time_window_seconds"),
+            "scope": _field(event, "scope"),
+        },
+        recommended_triage=[
+            "Confirm the process identity, signer, and initiating user.",
+            "Review affected paths and file extensions within the reported scope.",
+            "Determine whether the activity matches an approved backup, synchronization, or bulk-edit operation.",
+        ],
+        false_positive_notes="Backup, synchronization, indexing, build, and bulk file-management tools can produce similar bursts.",
+        action_taken="Alert logged; no automated response.",
     )
 
 

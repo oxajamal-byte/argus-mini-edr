@@ -5,6 +5,13 @@ Python. Its goal is to normalize Sysmon and Windows Event Log telemetry, run
 detection-as-code rules, emit structured alerts, and map findings to MITRE
 ATT&CK techniques.
 
+## Current Status
+
+Argus is currently a safe scaffold that processes synthetic, Sysmon-like event
+dictionaries. This stage supports development and explanation of detection
+logic, alert quality, MITRE ATT&CK mapping, and false-positive tuning before the
+project connects to real Sysmon or Windows Event Log telemetry.
+
 The starter demo uses only built-in fake event dictionaries. It does not connect
 to real Sysmon, inspect user files, or take response actions. Future test
 fixtures must operate only on dummy files inside `data/sandbox/`.
