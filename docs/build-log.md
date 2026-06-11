@@ -311,3 +311,32 @@ placing user data at risk.
 
 **Next step:** Complete final project polish, capture screenshots, prepare an
 architecture diagram, and create a GitHub release.
+
+## Finished MVP
+
+**What was completed:** Argus Mini EDR now provides a tested, read-only Windows
+telemetry pipeline from Sysmon through collection, XML parsing, detection rules,
+and structured alert output. The MVP includes four documented behavioral rules,
+Rich terminal alerts, JSONL logging, a safe synthetic demo, a sandbox-restricted
+file-burst fixture, a scoped Sysmon lab configuration, and 33 automated tests.
+
+**Live validation:** A benign baseline produced zero alerts. A harmless encoded
+PowerShell command produced `ARGUS-002` from real Sysmon Process Create
+telemetry. The safe file-burst fixture produced `ARGUS-004` from real Sysmon
+Event ID 11 telemetry after the stateful rule observed 20 FileCreate events
+within 10 seconds.
+
+**Safety and scope:** Argus remains alert-only and does not perform containment
+or response actions. Live file testing was restricted to project-owned dummy
+files inside `data/sandbox/`, and the project used no malware, encryption,
+deletion, persistence, credential access, exfiltration, or destructive
+behavior.
+
+**MVP assessment:** The project demonstrates the core detection-engineering
+workflow: collect telemetry, normalize events, implement and test rules,
+consider false positives, validate expected negative and positive outcomes, and
+document the result. It is an educational lab project rather than a production
+EDR.
+
+**Next step:** Add portfolio screenshots, create a visual architecture diagram,
+and prepare the first documented GitHub release.
