@@ -278,3 +278,36 @@ dictionaries to verify parsing, sandbox scoping, threshold behavior, and
 below-threshold behavior. Live validation will run the benign fixture inside
 `data/sandbox/`, then collect recent Sysmon events and confirm that `ARGUS-004`
 is emitted from the resulting Event ID 11 telemetry.
+
+## Live ARGUS-004 Detection Validation
+
+**What was validated:** The safe file-burst fixture generated benign file
+creation activity using only dummy files inside `data/sandbox/`. Sysmon logged
+the activity as real Event ID 11 FileCreate telemetry, and Argus collected,
+parsed, and evaluated those events through the live telemetry pipeline.
+
+**Detection result:** Argus collected 150 recent Sysmon events and emitted one
+`ARGUS-004 | Ransomware-like File Modification Burst` alert. The stateful rule
+identified 20 FileCreate events from one process within a 10-second window. The
+alert mapped to MITRE ATT&CK `T1486 | Impact`.
+
+**Why stateful detection matters:** A single file creation is routine endpoint
+activity and is not sufficient evidence of a suspicious burst. Stateful
+tracking allows the rule to correlate multiple events by process and time
+window, producing an alert only after the configured activity threshold is
+reached.
+
+**Safety controls:** The project-local Sysmon configuration limited FileCreate
+telemetry to the Argus `data/sandbox/` path. The fixture created and modified
+only its own dummy files within that boundary. No real user files were touched,
+and the test used no encryption, deletion, renaming, malware, persistence, or
+destructive behavior.
+
+**Why it matters:** The result validates the complete Option B pipeline from
+benign fixture activity, through real Sysmon FileCreate telemetry, into Argus
+collection, parsing, stateful detection, and alert emission. It also confirms
+that the scoped lab controls can support realistic detection validation without
+placing user data at risk.
+
+**Next step:** Complete final project polish, capture screenshots, prepare an
+architecture diagram, and create a GitHub release.

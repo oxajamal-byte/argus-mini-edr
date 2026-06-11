@@ -17,8 +17,13 @@ rules. Real encoded PowerShell detection has also been validated from live
 Sysmon telemetry: a harmless safe trigger produced `ARGUS-002 | Encoded
 PowerShell Command`.
 
-The next step is to validate the ransomware-like file-modification burst
-detection using a controlled fixture that operates only inside `data/sandbox/`.
+Live file-burst detection has been validated from real Sysmon Event ID 11
+FileCreate telemetry. The benign safe fixture operated only inside
+`data/sandbox/` and produced the expected `ARGUS-004 | Ransomware-like File
+Modification Burst` alert.
+
+The next step is final project polish, including screenshots, an architecture
+diagram, and a GitHub release.
 
 The starter demo uses only built-in fake event dictionaries. It does not connect
 to real Sysmon, inspect user files, or take response actions. Future test

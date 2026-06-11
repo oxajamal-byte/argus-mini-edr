@@ -29,3 +29,15 @@ Alert evidence includes the process image and identifiers, observed count,
 window, an example `TargetFilename`, and the sandbox scope. Likely false
 positives include build tools, backup tools, synchronization tools, and
 installers. The rule remains alert-only and does not terminate processes.
+
+## ARGUS-004 Live Validation
+
+`ARGUS-004 | Ransomware-like File Modification Burst` has been validated with
+real Sysmon Event ID 11 FileCreate telemetry scoped to `data/sandbox/`. The
+stateful rule detected 20 FileCreate events from one process within a 10-second
+window and emitted an `ARGUS-004` alert mapped to MITRE ATT&CK `T1486 | Impact`.
+
+Likely false positives include backup and synchronization tools, installers,
+build systems, and approved bulk file-management tools. These workloads should
+be baselined and tuned before applying the rule outside the controlled lab
+scope.
