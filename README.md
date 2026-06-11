@@ -1,0 +1,23 @@
+# Argus Mini EDR
+
+Argus Mini EDR is a defensive Windows behavioral detection project written in
+Python. Its goal is to normalize Sysmon and Windows Event Log telemetry, run
+detection-as-code rules, emit structured alerts, and map findings to MITRE
+ATT&CK techniques.
+
+The starter demo uses only built-in fake event dictionaries. It does not connect
+to real Sysmon, inspect user files, or take response actions. Future test
+fixtures must operate only on dummy files inside `data/sandbox/`.
+
+Behavioral rules require careful false-positive tuning. A process relationship
+or command-line flag can be suspicious without being malicious, so detections
+should be validated against expected activity before response automation is
+introduced.
+
+## Demo
+
+```powershell
+python -m argus.cli demo
+```
+
+Alerts are printed with Rich and appended to `alerts/alerts.jsonl`.
