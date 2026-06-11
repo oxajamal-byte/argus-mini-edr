@@ -35,3 +35,26 @@ fields.
 **Next step:** Add a parser that converts representative saved Sysmon event
 samples into a stable normalized event schema, without connecting to live
 telemetry yet.
+
+## Detection Test Suite
+
+**What was added:** A pytest suite now covers positive and negative cases for
+all four detection rules, engine alert processing, temporary JSONL logging, and
+the professional alert dictionary contract.
+
+**Why it matters:** Security detections need repeatable tests to prevent rule
+changes from silently increasing false negatives, introducing false positives,
+or removing evidence that analysts depend on. Tests also make later parser and
+collector changes safer.
+
+**How to run it:**
+
+```powershell
+python -m pytest
+```
+
+The suite uses synthetic events only. Any generated alert log is written under
+pytest's temporary directory rather than the project's real `alerts/` folder.
+
+**Next step:** Add representative saved Sysmon event fixtures and parser tests
+before connecting the collector to live Windows Event Log telemetry.

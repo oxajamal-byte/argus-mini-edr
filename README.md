@@ -28,3 +28,12 @@ python -m argus.cli demo
 ```
 
 Alerts are printed with Rich and appended to `alerts/alerts.jsonl`.
+
+## Testing
+
+The test suite uses only synthetic events and pytest-managed temporary
+directories. It does not require Sysmon or write to the real alert log.
+
+```powershell
+python -m pytest
+```
