@@ -29,6 +29,15 @@ python -m argus.cli demo
 
 Alerts are printed with Rich and appended to `alerts/alerts.jsonl`.
 
+## Sysmon Parser Demo
+
+Parse and display a synthetic Sysmon XML event without connecting to Sysmon or
+Windows Event Log:
+
+```powershell
+python -m argus.cli parse-demo
+```
+
 ## Testing
 
 The test suite uses only synthetic events and pytest-managed temporary

@@ -15,6 +15,16 @@ The current parser boundary is minimal: rules accept both Sysmon-style field
 names and normalized lowercase aliases. A dedicated parser will eventually own
 that translation.
 
+## Parser Pipeline
+
+```text
+Sysmon XML -> event_parser.py -> normalized event dictionary -> DetectionEngine -> rules -> alerts
+```
+
+`event_parser.py` uses the Python standard library to extract supported fields
+from one XML event. Missing fields are omitted, allowing different Sysmon event
+types to share the same parser without requiring every field.
+
 ## Future Real-Telemetry Architecture
 
 ```text

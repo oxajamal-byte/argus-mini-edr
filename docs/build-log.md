@@ -58,3 +58,22 @@ pytest's temporary directory rather than the project's real `alerts/` folder.
 
 **Next step:** Add representative saved Sysmon event fixtures and parser tests
 before connecting the collector to live Windows Event Log telemetry.
+
+## Sysmon XML Parser
+
+**What was added:** `event_parser.py` now parses one Sysmon XML event into a
+clean dictionary containing supported system metadata and named event fields.
+The parser is namespace-tolerant, converts numeric event IDs to integers, and
+omits missing or empty fields without failing.
+
+**Why it matters:** Detection rules need a stable event representation that is
+independent of the original XML structure. A tested parser creates that boundary
+and keeps collection concerns separate from detection logic.
+
+**How it was tested:** Pytest cases cover synthetic Process Create and Process
+Access XML records, field extraction, integer Event ID conversion, and missing
+fields. The `parse-demo` CLI mode provides a readable manual demonstration.
+
+**Next step:** Implement a read-only Windows Event Log collector that passes
+retrieved Sysmon XML records through the parser without changing Sysmon
+configuration.

@@ -4,7 +4,30 @@ import argparse
 from datetime import datetime, timezone
 from typing import Any
 
+from rich.console import Console
+from rich.pretty import Pretty
+
 from argus.engine import DetectionEngine
+from argus.event_parser import parse_sysmon_xml
+
+PARSE_DEMO_XML = r"""
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+  <System>
+    <EventID>1</EventID>
+    <Computer>ARGUS-LAB01</Computer>
+  </System>
+  <EventData>
+    <Data Name="UtcTime">2026-06-11 12:00:00.000</Data>
+    <Data Name="ProcessGuid">{55555555-5555-5555-5555-555555555555}</Data>
+    <Data Name="ProcessId">4120</Data>
+    <Data Name="Image">C:\Windows\System32\notepad.exe</Data>
+    <Data Name="CommandLine">notepad.exe C:\ArgusDemo\demo.txt</Data>
+    <Data Name="User">ARGUS-LAB\analyst</Data>
+    <Data Name="ParentImage">C:\Windows\explorer.exe</Data>
+    <Data Name="ParentCommandLine">C:\Windows\Explorer.EXE</Data>
+  </EventData>
+</Event>
+"""
 
 
 def _demo_events() -> list[dict[str, Any]]:
@@ -78,7 +101,7 @@ def _demo_events() -> list[dict[str, Any]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Argus Mini EDR behavioral detection engine")
-    parser.add_argument("mode", choices=("demo",), help="Run a safe built-in telemetry demo")
+    parser.add_argument("mode", choices=("demo", "parse-demo"), help="Run a safe built-in demo")
     args = parser.parse_args()
 
     if args.mode == "demo":
@@ -89,6 +112,11 @@ def main() -> None:
             f"[green]Demo complete:[/green] {engine.state['events_processed']} events processed, "
             f"{engine.state['alerts_emitted']} alerts emitted."
         )
+    elif args.mode == "parse-demo":
+        parsed_event = parse_sysmon_xml(PARSE_DEMO_XML)
+        console = Console()
+        console.print("[bold]Parsed synthetic Sysmon event:[/bold]")
+        console.print(Pretty(parsed_event, expand_all=True))
 
 
 if __name__ == "__main__":
