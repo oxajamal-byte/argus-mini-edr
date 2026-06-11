@@ -16,3 +16,16 @@ only action was printing `ARGUS_SAFE_TEST` to the console.
 Argus collected 80 recent events and emitted one alert. The matching evidence
 came from a real Sysmon Event ID 1 Process Create record and included `Image`,
 `CommandLine`, `ParentImage`, `User`, `ProcessGuid`, and `ProcessId`.
+
+## ARGUS-004 Real Telemetry Design
+
+`ARGUS-004 | Ransomware-like File Modification Burst` processes real Sysmon
+Event ID 11 FileCreate telemetry scoped to the Argus `data/sandbox/` path. The
+rule maintains a stateful count per `ProcessGuid`, falling back to `Image`, and
+alerts when one process reaches the configured threshold within the sliding
+time window. The defaults are 20 FileCreate events within 10 seconds.
+
+Alert evidence includes the process image and identifiers, observed count,
+window, an example `TargetFilename`, and the sandbox scope. Likely false
+positives include build tools, backup tools, synchronization tools, and
+installers. The rule remains alert-only and does not terminate processes.

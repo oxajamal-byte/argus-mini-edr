@@ -15,6 +15,7 @@ _EVENT_TYPES = {
     1: "process_create",
     3: "network_connection",
     10: "process_access",
+    11: "file_create",
 }
 _status_message = ""
 

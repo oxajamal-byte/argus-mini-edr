@@ -6,7 +6,7 @@ from io import StringIO
 from rich.console import Console
 
 from argus.engine import DetectionEngine
-from argus.rules import suspicious_office_child
+from argus.rules import ransomware_burst_placeholder, suspicious_office_child
 
 
 def test_engine_returns_and_logs_expected_alert(tmp_path) -> None:
@@ -59,6 +59,38 @@ def test_engine_benign_event_produces_no_alert(tmp_path) -> None:
     assert alerts == []
     assert engine.state == {"events_processed": 1, "alerts_emitted": 0}
     assert not alert_path.exists()
+
+
+def test_engine_keeps_argus_004_state_across_events(tmp_path) -> None:
+    engine = DetectionEngine(
+        rules=(ransomware_burst_placeholder,),
+        alert_path=tmp_path / "alerts.jsonl",
+        console=Console(file=StringIO(), force_terminal=False),
+    )
+    engine.state["ransomware_burst_threshold"] = 3
+    events = [
+        {
+            "event_type": "file_create",
+            "EventID": 11,
+            "UtcTime": f"2026-06-11T12:00:0{index}Z",
+            "Image": r"C:\Python311\python.exe",
+            "ProcessGuid": "{00000000-0000-0000-0000-000000000004}",
+            "ProcessId": 4000,
+            "TargetFilename": (
+                r"C:\Users\Owner\Documents\Projects\argus-mini-edr\data\sandbox"
+                rf"\dummy-{index:04d}.txt"
+            ),
+        }
+        for index in range(3)
+    ]
+
+    alerts = [engine.process_event(event) for event in events]
+
+    assert alerts[0] == []
+    assert alerts[1] == []
+    assert [alert.rule_id for alert in alerts[2]] == ["ARGUS-004"]
+    assert engine.state["events_processed"] == 3
+    assert engine.state["alerts_emitted"] == 1
 
 
 def test_alert_dictionary_contains_professional_fields() -> None:

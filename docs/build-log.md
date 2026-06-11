@@ -258,3 +258,23 @@ administration action; project code does not modify Sysmon or Windows settings.
 
 **Next step:** Update `event_parser.py`, `collector.py`, and the stateful
 `ARGUS-004` rule to process bursts of Sysmon Event ID 11 FileCreate telemetry.
+
+## Stateful ARGUS-004 FileCreate Detection
+
+**What changed:** The Sysmon parser and collector now identify Event ID 11 as
+`file_create` telemetry and preserve `TargetFilename` and `CreationUtcTime`.
+`ARGUS-004` now tracks sandbox-scoped FileCreate timestamps per process and
+emits one alert when a process reaches the configured threshold within the
+sliding time window. The existing synthetic burst-event path remains available.
+
+**Why state matters:** Individual file creations are common and usually benign.
+A burst detection must correlate multiple events from the same process across
+time before deciding that the pattern warrants an alert. Keeping this history
+inside one detection-engine run allows Argus to evaluate real event sequences
+without treating each file operation as independently suspicious.
+
+**How it will be tested:** Automated tests use synthetic Sysmon XML and event
+dictionaries to verify parsing, sandbox scoping, threshold behavior, and
+below-threshold behavior. Live validation will run the benign fixture inside
+`data/sandbox/`, then collect recent Sysmon events and confirm that `ARGUS-004`
+is emitted from the resulting Event ID 11 telemetry.

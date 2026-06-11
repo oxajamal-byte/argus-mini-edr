@@ -28,6 +28,23 @@ def process_event(**overrides: object) -> dict[str, object]:
     return event
 
 
+def file_create_event(index: int, **overrides: object) -> dict[str, object]:
+    event = process_event(
+        event_type="file_create",
+        EventID=11,
+        UtcTime=f"2026-06-11T12:00:{index:02d}Z",
+        Image=r"C:\Python311\python.exe",
+        ProcessGuid="{00000000-0000-0000-0000-000000000004}",
+        ProcessId=4000,
+        TargetFilename=(
+            r"C:\Users\Owner\Documents\Projects\argus-mini-edr\data\sandbox"
+            rf"\dummy-{index:04d}.txt"
+        ),
+    )
+    event.update(overrides)
+    return event
+
+
 @pytest.mark.parametrize("child", ("powershell.exe", "cmd.exe", "wscript.exe", "mshta.exe"))
 def test_office_parent_spawning_suspicious_child_triggers_argus_001(child: str) -> None:
     event = process_event(
@@ -116,3 +133,60 @@ def test_file_burst_below_threshold_does_not_trigger_argus_004() -> None:
     )
 
     assert ransomware_burst_placeholder(event, {"ransomware_burst_threshold": 20}) is None
+
+
+def test_file_create_burst_inside_sandbox_triggers_argus_004() -> None:
+    state = {"ransomware_burst_threshold": 3, "ransomware_burst_window_seconds": 10}
+
+    alerts = [
+        ransomware_burst_placeholder(file_create_event(index), state)
+        for index in range(3)
+    ]
+
+    alert = alerts[-1]
+    assert alert is not None
+    assert alert.rule_id == "ARGUS-004"
+    assert alert.evidence["count"] == 3
+    assert alert.evidence["window_seconds"] == 10
+    assert "dummy-0002.txt" in alert.evidence["example_target_filename"]
+
+
+def test_file_create_burst_triggers_when_events_arrive_newest_first() -> None:
+    state = {"ransomware_burst_threshold": 3, "ransomware_burst_window_seconds": 10}
+
+    alerts = [
+        ransomware_burst_placeholder(file_create_event(index), state)
+        for index in (2, 1, 0)
+    ]
+
+    assert alerts[-1] is not None
+    assert alerts[-1].rule_id == "ARGUS-004"
+
+
+def test_file_create_events_outside_sandbox_do_not_trigger_argus_004() -> None:
+    state = {"ransomware_burst_threshold": 2}
+
+    alerts = [
+        ransomware_burst_placeholder(
+            file_create_event(
+                index,
+                TargetFilename=rf"C:\Users\Owner\Documents\outside-{index}.txt",
+            ),
+            state,
+        )
+        for index in range(3)
+    ]
+
+    assert alerts == [None, None, None]
+    assert "ransomware_burst_histories" not in state
+
+
+def test_file_create_events_below_threshold_do_not_trigger_argus_004() -> None:
+    state = {"ransomware_burst_threshold": 4, "ransomware_burst_window_seconds": 10}
+
+    alerts = [
+        ransomware_burst_placeholder(file_create_event(index), state)
+        for index in range(3)
+    ]
+
+    assert alerts == [None, None, None]

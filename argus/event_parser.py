@@ -11,6 +11,8 @@ SYSMON_FIELDS = {
     "ParentCommandLine",
     "ProcessGuid",
     "ProcessId",
+    "TargetFilename",
+    "CreationUtcTime",
     "TargetImage",
     "GrantedAccess",
     "DestinationIp",
@@ -40,6 +42,9 @@ def parse_sysmon_xml(xml_text: str) -> dict[str, object]:
             field_name = element.attrib.get("Name")
             if field_name in SYSMON_FIELDS and text:
                 event[field_name] = text
+
+    if event.get("EventID") == 11:
+        event["event_type"] = "file_create"
 
     return event
 

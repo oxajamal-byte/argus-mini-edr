@@ -40,6 +40,24 @@ PROCESS_ACCESS_XML = r"""
 </Event>
 """
 
+FILE_CREATE_XML = r"""
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+  <System>
+    <EventID>11</EventID>
+    <Computer>ARGUS-TEST</Computer>
+  </System>
+  <EventData>
+    <Data Name="UtcTime">2026-06-11 12:02:00.000</Data>
+    <Data Name="ProcessGuid">{33333333-3333-3333-3333-333333333333}</Data>
+    <Data Name="ProcessId">5100</Data>
+    <Data Name="Image">C:\Python311\python.exe</Data>
+    <Data Name="TargetFilename">C:\Users\Owner\Documents\Projects\argus-mini-edr\data\sandbox\dummy-0001.txt</Data>
+    <Data Name="CreationUtcTime">2026-06-11 12:02:00.000</Data>
+    <Data Name="User">ARGUS-TEST\analyst</Data>
+  </EventData>
+</Event>
+"""
+
 
 def test_parse_process_create_sysmon_xml() -> None:
     event = parse_sysmon_xml(PROCESS_CREATE_XML)
@@ -67,6 +85,19 @@ def test_parse_process_access_sysmon_xml() -> None:
     assert event["TargetImage"] == r"C:\Windows\System32\lsass.exe"
     assert event["GrantedAccess"] == "0x1010"
     assert event["User"] == r"NT AUTHORITY\SYSTEM"
+
+
+def test_parse_file_create_sysmon_xml() -> None:
+    event = parse_sysmon_xml(FILE_CREATE_XML)
+
+    assert event["EventID"] == 11
+    assert event["event_type"] == "file_create"
+    assert event["TargetFilename"] == (
+        r"C:\Users\Owner\Documents\Projects\argus-mini-edr\data\sandbox"
+        r"\dummy-0001.txt"
+    )
+    assert event["CreationUtcTime"] == "2026-06-11 12:02:00.000"
+    assert event["ProcessGuid"] == "{33333333-3333-3333-3333-333333333333}"
 
 
 def test_parse_sysmon_xml_handles_missing_fields() -> None:

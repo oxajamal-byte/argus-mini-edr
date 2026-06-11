@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import datetime, timezone
+import ntpath
 from pathlib import PureWindowsPath
 from typing import Any
 
@@ -10,6 +11,11 @@ from argus.alert import Alert
 Event = dict[str, Any]
 EngineState = dict[str, Any]
 Rule = Callable[[Event, EngineState], Alert | None]
+ARGUS_SANDBOX_PATH = ntpath.normcase(
+    ntpath.normpath(
+        r"C:\Users\Owner\Documents\Projects\argus-mini-edr\data\sandbox"
+    )
+)
 
 
 def _timestamp(event: Event) -> str:
@@ -30,6 +36,40 @@ def _field(event: Event, *names: str, default: Any = "") -> Any:
 def _common_evidence(event: Event) -> dict[str, Any]:
     fields = ("EventID", "UtcTime", "Computer", "User", "ProcessGuid", "ProcessId")
     return {field: event[field] for field in fields if field in event}
+
+
+def _event_datetime(event: Event) -> datetime:
+    value = str(_field(event, "UtcTime", "timestamp") or "")
+    normalized = value.replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(normalized)
+    except ValueError:
+        parsed = datetime.now(timezone.utc)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def _inside_argus_sandbox(path: Any) -> bool:
+    target = ntpath.normcase(ntpath.normpath(str(path or "")))
+    try:
+        return target != ARGUS_SANDBOX_PATH and ntpath.commonpath(
+            (target, ARGUS_SANDBOX_PATH)
+        ) == ARGUS_SANDBOX_PATH
+    except ValueError:
+        return False
+
+
+def _largest_burst_in_window(history: list[datetime], window_seconds: int) -> int:
+    """Return the largest timestamp group observed within the configured window."""
+
+    start = 0
+    largest_burst = 0
+    for end, end_time in enumerate(history):
+        while (end_time - history[start]).total_seconds() > window_seconds:
+            start += 1
+        largest_burst = max(largest_burst, end - start + 1)
+    return largest_burst
 
 
 def suspicious_office_child(event: Event, state: EngineState) -> Alert | None:
@@ -152,12 +192,65 @@ def lsass_access_placeholder(event: Event, state: EngineState) -> Alert | None:
 
 
 def ransomware_burst_placeholder(event: Event, state: EngineState) -> Alert | None:
-    """Placeholder detection for a high-volume file modification event."""
+    """Detect synthetic or real high-volume file activity in the Argus sandbox."""
 
     threshold = int(state.get("ransomware_burst_threshold", 20))
-    count = int(_field(event, "file_modification_count", default=0))
-    if event.get("event_type") != "file_modification_burst" or count < threshold:
+    window_seconds = int(state.get("ransomware_burst_window_seconds", 10))
+
+    if event.get("event_type") == "file_modification_burst":
+        count = int(_field(event, "file_modification_count", default=0))
+        if count < threshold:
+            return None
+        return _ransomware_burst_alert(
+            event,
+            count=count,
+            window_seconds=int(_field(event, "time_window_seconds", default=window_seconds)),
+            target_filename="",
+            scope=_field(event, "scope"),
+        )
+
+    if event.get("event_type") != "file_create" and event.get("EventID") != 11:
         return None
+    target_filename = _field(event, "TargetFilename", "target_filename")
+    if not _inside_argus_sandbox(target_filename):
+        return None
+
+    process_key = str(
+        _field(event, "ProcessGuid", "process_guid")
+        or _field(event, "Image", "image")
+    ).lower()
+    if not process_key:
+        return None
+
+    histories = state.setdefault("ransomware_burst_histories", {})
+    history = histories.setdefault(process_key, [])
+    history.append(_event_datetime(event))
+    history.sort()
+    count = _largest_burst_in_window(history, window_seconds)
+
+    alerted_processes = state.setdefault("ransomware_burst_alerted_processes", set())
+    if count < threshold or process_key in alerted_processes:
+        return None
+    alerted_processes.add(process_key)
+
+    return _ransomware_burst_alert(
+        event,
+        count=count,
+        window_seconds=window_seconds,
+        target_filename=target_filename,
+        scope=r"data\sandbox",
+    )
+
+
+def _ransomware_burst_alert(
+    event: Event,
+    *,
+    count: int,
+    window_seconds: int,
+    target_filename: Any,
+    scope: Any,
+) -> Alert:
+    """Build an alert for a synthetic or real file burst."""
 
     return Alert(
         timestamp=_timestamp(event),
@@ -173,9 +266,10 @@ def ransomware_burst_placeholder(event: Event, state: EngineState) -> Alert | No
             **_common_evidence(event),
             "Image": _field(event, "Image", "image"),
             "CommandLine": _field(event, "CommandLine", "command_line"),
-            "file_modification_count": count,
-            "time_window_seconds": _field(event, "time_window_seconds"),
-            "scope": _field(event, "scope"),
+            "count": count,
+            "window_seconds": window_seconds,
+            "example_target_filename": target_filename,
+            "scope": scope,
         },
         recommended_triage=[
             "Confirm the process identity, signer, and initiating user.",
