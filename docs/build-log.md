@@ -208,3 +208,32 @@ encoded PowerShell behavior and preserve useful investigation evidence.
 
 **Next step:** Build and validate a safe ransomware-like file-modification burst
 fixture that creates or modifies only dummy files inside `data/sandbox/`.
+
+## Safe File-Burst Fixture
+
+**What was added:** `examples/safe_ransomware_fixture.py` creates a unique set
+of dummy text files and repeatedly appends harmless text to those files. It
+prints every create and append operation plus a final count of files and safe
+modifications. The fixture does not encrypt, delete, or rename files.
+
+**Why it matters:** Ransomware-like file activity must be simulated without
+using ransomware behavior or placing real data at risk. A controlled burst of
+harmless writes provides repeatable file activity for defensive telemetry and
+detection validation.
+
+**Safety boundaries:** The fixture resolves the requested scope before doing
+any work and refuses to run unless that path is inside the project's
+`data/sandbox/` directory. Each run creates a unique fixture directory, creates
+its own dummy files, and modifies only those files. Tests use pytest temporary
+directories and confirm existing and outside files remain unchanged.
+
+**How to test it:**
+
+```powershell
+python examples/safe_ransomware_fixture.py --files 30 --rounds 3 --scope data/sandbox
+python -m pytest tests/test_safe_fixture.py
+python -m pytest
+```
+
+**Next step:** Connect the safe fixture's file-write activity to the telemetry
+and aggregation needed to validate `ARGUS-004`.

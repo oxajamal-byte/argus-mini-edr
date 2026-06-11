@@ -62,6 +62,17 @@ By default, collected events and any alerts are printed. Use `--alerts-only` to
 hide routine event output while still processing every collected event through
 the detection engine.
 
+## Safe File-Burst Fixture
+
+The benign file-burst fixture creates its own dummy text files and appends
+harmless text only inside `data/sandbox/`. It does not encrypt, delete, or
+rename files. The fixture refuses any scope that resolves outside the project
+sandbox and is intended to validate file-burst detection safely.
+
+```powershell
+python examples/safe_ransomware_fixture.py --files 30 --rounds 3 --scope data/sandbox
+```
+
 ## Testing
 
 The test suite uses only synthetic events and pytest-managed temporary
