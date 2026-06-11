@@ -175,3 +175,36 @@ $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes("Write-Ou
 powershell.exe -NoProfile -EncodedCommand $encoded
 python -m argus.cli collect-demo --max-events 30 --alerts-only
 ```
+
+## Live ARGUS-002 Detection Validation
+
+**Safe trigger used:** A harmless PowerShell command was encoded and executed
+with PowerShell's encoded-command option. Its only behavior was printing
+`ARGUS_SAFE_TEST` to the console. It did not modify files, change Windows
+settings, establish network connections, or perform response actions.
+
+**Command behavior tested:** The test exercised whether Argus could identify
+PowerShell process creation containing an encoded-command switch in real
+endpoint telemetry. The encoded content was intentionally benign so the test
+validated the detection behavior without introducing harmful activity.
+
+**Telemetry and detection result:** Sysmon recorded the PowerShell launch as a
+real Event ID 1 Process Create event. Argus collected 80 recent Sysmon events,
+parsed and processed each event, and emitted one alert:
+`ARGUS-002 | Encoded PowerShell Command`. The alert mapped to MITRE ATT&CK
+`T1059.001 | Execution` and included process evidence from the live Sysmon
+record.
+
+**Why it validates the pipeline:** The result confirms the complete live path
+from Windows process creation, through Sysmon and Windows Event Log collection,
+into Argus parsing, rule evaluation, and alert emission. The alert was produced
+from real telemetry rather than a synthetic event or mocked collector output.
+
+**Why it matters:** Detection engineering requires both negative and positive
+validation. The benign baseline produced zero alerts, while the controlled safe
+trigger produced the expected single alert. Together, these results show that
+the current rule can distinguish the tested benign baseline from its intended
+encoded PowerShell behavior and preserve useful investigation evidence.
+
+**Next step:** Build and validate a safe ransomware-like file-modification burst
+fixture that creates or modifies only dummy files inside `data/sandbox/`.

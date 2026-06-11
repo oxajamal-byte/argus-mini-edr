@@ -13,7 +13,12 @@ validated against the `Microsoft-Windows-Sysmon/Operational` channel.
 
 A benign baseline run collected normal process activity and produced no alerts,
 which is the expected result for events that do not match the current detection
-rules. The next step is safe trigger testing for specific detections.
+rules. Real encoded PowerShell detection has also been validated from live
+Sysmon telemetry: a harmless safe trigger produced `ARGUS-002 | Encoded
+PowerShell Command`.
+
+The next step is to validate the ransomware-like file-modification burst
+detection using a controlled fixture that operates only inside `data/sandbox/`.
 
 The starter demo uses only built-in fake event dictionaries. It does not connect
 to real Sysmon, inspect user files, or take response actions. Future test
