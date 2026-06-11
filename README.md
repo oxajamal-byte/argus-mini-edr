@@ -7,10 +7,13 @@ ATT&CK techniques.
 
 ## Current Status
 
-Argus is currently a safe scaffold that processes synthetic, Sysmon-like event
-dictionaries. This stage supports development and explanation of detection
-logic, alert quality, MITRE ATT&CK mapping, and false-positive tuning before the
-project connects to real Sysmon or Windows Event Log telemetry.
+Argus supports synthetic demonstrations and read-only collection from an
+existing Sysmon installation. Real Sysmon telemetry collection has been
+validated against the `Microsoft-Windows-Sysmon/Operational` channel.
+
+A benign baseline run collected normal process activity and produced no alerts,
+which is the expected result for events that do not match the current detection
+rules. The next step is safe trigger testing for specific detections.
 
 The starter demo uses only built-in fake event dictionaries. It does not connect
 to real Sysmon, inspect user files, or take response actions. Future test

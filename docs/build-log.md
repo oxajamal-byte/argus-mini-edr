@@ -114,3 +114,29 @@ tests exercise channel checks and event reads with `EvtClose` absent.
 **Why it matters:** Defensive tools need graceful platform and library handling
 so telemetry collection failures remain visible and controlled instead of
 interrupting monitoring workflows.
+
+## Real Sysmon Collection Validation
+
+**What was validated:** Sysmon was installed manually, and the `Sysmon64`
+service, `SysmonDrv` driver, and
+`Microsoft-Windows-Sysmon/Operational` channel were available. Argus
+`collect-demo` successfully read and parsed 10 real events from the channel.
+
+**Telemetry observed:** The sample contained normal Process Create activity from
+Python, PowerShell, Teams updater, `backgroundTaskHost.exe`, `conhost.exe`,
+`consent.exe`, and `ctfmon.exe`. Sysmon provided the endpoint process telemetry
+through Windows Event Log, and Argus passed it through the collector, parser,
+detection engine, and rules.
+
+**Detection result:** Argus emitted 0 alerts. This is the correct outcome for
+benign baseline telemetry that does not match the current rules. A collection
+pipeline should not generate findings solely because events are present.
+
+**Why it matters:** Validating a clean baseline helps measure false-positive
+behavior before testing suspicious scenarios. Reliable false-positive control
+is necessary for alerts to remain actionable and for later tuning decisions to
+be based on observed endpoint activity.
+
+**Next step:** Create safe, controlled trigger scenarios for specific
+detections and confirm that expected alerts are produced without affecting real
+user files or adding response behavior.

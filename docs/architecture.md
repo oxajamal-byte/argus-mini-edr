@@ -36,15 +36,15 @@ does not install or configure Sysmon, change the channel, or modify Windows
 settings. Parsed Event IDs receive a normalized event type before being passed
 to the detection engine.
 
-## Future Real-Telemetry Architecture
+The real read-only collector path has now been validated:
 
 ```text
-Sysmon -> Windows Event Log -> collector -> parser -> detection engine -> rules -> alerts
+Windows process activity -> Sysmon -> Windows Event Log -> collector.py -> event_parser.py -> DetectionEngine -> rules -> alerts
 ```
 
-Sysmon will record endpoint activity in Windows Event Log. A collector will read
-selected records, and a parser will convert provider-specific fields into a
-stable event dictionary. The detection engine and rules can then operate without
+Sysmon records endpoint activity in Windows Event Log. The collector reads
+selected records, and the parser converts provider-specific XML fields into a
+stable event dictionary. The detection engine and rules then operate without
 depending directly on Windows Event Log details.
 
 Response remains alert-only until detections have been validated and tuned.
