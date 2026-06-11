@@ -25,6 +25,16 @@ def get_collector_status() -> str:
     return _status_message
 
 
+def safe_evt_close(handle: object | None) -> None:
+    """Close an event handle when the installed pywin32 version supports it."""
+
+    if handle is None or win32evtlog is None:
+        return
+    close = getattr(win32evtlog, "EvtClose", None)
+    if close is not None:
+        close(handle)
+
+
 def check_sysmon_channel() -> bool:
     """Return whether the Sysmon Operational channel can be queried."""
 
@@ -48,8 +58,7 @@ def check_sysmon_channel() -> bool:
         )
         return False
     finally:
-        if query_handle is not None:
-            win32evtlog.EvtClose(query_handle)
+        safe_evt_close(query_handle)
 
     _status_message = "Sysmon Operational channel is available."
     return True
@@ -103,7 +112,7 @@ def read_recent_sysmon_events(max_events: int = 10) -> list[dict[str, Any]]:
                 except (ValueError, OSError):
                     continue
                 finally:
-                    win32evtlog.EvtClose(event_handle)
+                    safe_evt_close(event_handle)
     except Exception as exc:
         _status_message = (
             "Unable to read the Sysmon Operational channel. Confirm Sysmon is "
@@ -111,8 +120,7 @@ def read_recent_sysmon_events(max_events: int = 10) -> list[dict[str, Any]]:
         )
         return []
     finally:
-        if query_handle is not None:
-            win32evtlog.EvtClose(query_handle)
+        safe_evt_close(query_handle)
 
     _status_message = f"Read {len(parsed_events)} recent Sysmon event(s)."
     return parsed_events

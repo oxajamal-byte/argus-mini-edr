@@ -96,3 +96,21 @@ CLI collection path without requiring Sysmon or reading the real event log.
 
 **Next step:** Install Sysmon manually in a controlled lab and validate the
 read-only collector against real events before expanding collection scope.
+
+## Pywin32 Event Handle Compatibility Fix
+
+**What broke:** The collector queried the Sysmon channel successfully but
+crashed during cleanup because the installed `win32evtlog` module did not expose
+`EvtClose`.
+
+**Why it broke:** Pywin32 Event Log API availability varies across installed
+versions and builds. The collector assumed that explicit handle cleanup was
+always exposed by the module.
+
+**How it was fixed:** All cleanup now goes through `safe_evt_close`, which closes
+a non-null handle only when the installed module provides `EvtClose`. Mocked
+tests exercise channel checks and event reads with `EvtClose` absent.
+
+**Why it matters:** Defensive tools need graceful platform and library handling
+so telemetry collection failures remain visible and controlled instead of
+interrupting monitoring workflows.

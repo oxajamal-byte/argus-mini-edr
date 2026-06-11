@@ -74,6 +74,15 @@ def test_collector_treats_no_more_items_as_normal_completion(monkeypatch) -> Non
     assert collector.get_collector_status() == "Read 0 recent Sysmon event(s)."
 
 
+def test_collector_supports_pywin32_without_evtclose(monkeypatch) -> None:
+    event_log = fake_win32evtlog()
+    delattr(event_log, "EvtClose")
+    monkeypatch.setattr(collector, "win32evtlog", event_log)
+
+    assert collector.check_sysmon_channel() is True
+    assert collector.read_recent_sysmon_events(max_events=1)[0]["EventID"] == 1
+
+
 def test_collect_demo_does_not_require_real_sysmon(monkeypatch, tmp_path) -> None:
     output = StringIO()
     console = Console(file=output, force_terminal=False)
