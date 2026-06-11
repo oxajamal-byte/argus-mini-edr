@@ -2,7 +2,7 @@
 
 import argparse
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Sequence
 
 from rich.console import Console
 from rich.pretty import Pretty
@@ -103,6 +103,9 @@ def _demo_events() -> list[dict[str, Any]]:
 def run_collect_demo(
     console: Console | None = None,
     engine: DetectionEngine | None = None,
+    max_events: int = 10,
+    alerts_only: bool = False,
+    show_events: bool = False,
 ) -> None:
     """Read recent Sysmon events and pass them through the detection engine."""
 
@@ -110,15 +113,17 @@ def run_collect_demo(
     if not collector.check_sysmon_channel():
         console.print(f"[yellow]{collector.get_collector_status()}[/yellow]")
         console.print("No changes were made. The collector only reads existing events.")
+        console.print("[bold]Collected 0 events, emitted 0 alerts.[/bold]")
         return
 
-    events = collector.read_recent_sysmon_events()
+    events = collector.read_recent_sysmon_events(max_events=max_events)
     if not events:
         console.print(f"[yellow]{collector.get_collector_status()}[/yellow]")
 
     engine = engine or DetectionEngine(console=console)
     for event in events:
-        console.print(Pretty(event, expand_all=True))
+        if show_events or not alerts_only:
+            console.print(Pretty(event, expand_all=True))
         engine.process_event(event)
 
     console.print(
@@ -127,14 +132,38 @@ def run_collect_demo(
     )
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
+    """Build the Argus command-line argument parser."""
+
     parser = argparse.ArgumentParser(description="Argus Mini EDR behavioral detection engine")
     parser.add_argument(
         "mode",
         choices=("demo", "parse-demo", "collect-demo"),
         help="Run a safe built-in or read-only collection demo",
     )
-    args = parser.parse_args()
+    parser.add_argument(
+        "--max-events",
+        type=int,
+        default=10,
+        metavar="N",
+        help="Maximum number of recent Sysmon events to collect (default: 10)",
+    )
+    event_display = parser.add_mutually_exclusive_group()
+    event_display.add_argument(
+        "--alerts-only",
+        action="store_true",
+        help="Suppress parsed event output while still processing every event",
+    )
+    event_display.add_argument(
+        "--show-events",
+        action="store_true",
+        help="Explicitly print each parsed event",
+    )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    args = build_parser().parse_args(argv)
 
     if args.mode == "demo":
         engine = DetectionEngine()
@@ -150,7 +179,11 @@ def main() -> None:
         console.print("[bold]Parsed synthetic Sysmon event:[/bold]")
         console.print(Pretty(parsed_event, expand_all=True))
     elif args.mode == "collect-demo":
-        run_collect_demo()
+        run_collect_demo(
+            max_events=args.max_events,
+            alerts_only=args.alerts_only,
+            show_events=args.show_events,
+        )
 
 
 if __name__ == "__main__":

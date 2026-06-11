@@ -91,10 +91,74 @@ def test_collect_demo_does_not_require_real_sysmon(monkeypatch, tmp_path) -> Non
     monkeypatch.setattr(
         collector,
         "read_recent_sysmon_events",
-        lambda: [{"EventID": 1, "event_type": "process_create", "Image": r"C:\Windows\System32\notepad.exe"}],
+        lambda max_events: [
+            {
+                "EventID": 1,
+                "event_type": "process_create",
+                "Image": r"C:\Windows\System32\notepad.exe",
+            }
+        ],
     )
 
     cli.run_collect_demo(console=console, engine=engine)
 
     assert "Collected 1 events, emitted 0 alerts." in output.getvalue()
     assert not (tmp_path / "alerts.jsonl").exists()
+
+
+def test_collect_demo_alerts_only_processes_all_events(monkeypatch, tmp_path) -> None:
+    output = StringIO()
+    console = Console(file=output, force_terminal=False)
+    engine = cli.DetectionEngine(alert_path=tmp_path / "alerts.jsonl", console=console)
+    requested_counts = []
+    events = [
+        {
+            "EventID": 1,
+            "event_type": "process_create",
+            "Image": r"C:\Windows\System32\notepad.exe",
+            "CommandLine": "notepad.exe",
+            "ParentImage": r"C:\Windows\explorer.exe",
+        },
+        {
+            "EventID": 1,
+            "event_type": "process_create",
+            "Image": r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
+            "CommandLine": "powershell.exe -EncodedCommand ZABlAG0AbwA=",
+            "ParentImage": r"C:\Windows\explorer.exe",
+        },
+    ]
+    monkeypatch.setattr(collector, "check_sysmon_channel", lambda: True)
+    monkeypatch.setattr(
+        collector,
+        "read_recent_sysmon_events",
+        lambda max_events: requested_counts.append(max_events) or events,
+    )
+
+    cli.run_collect_demo(
+        console=console,
+        engine=engine,
+        max_events=30,
+        alerts_only=True,
+    )
+
+    rendered_output = output.getvalue()
+    assert requested_counts == [30]
+    assert engine.state == {"events_processed": 2, "alerts_emitted": 1}
+    assert "ARGUS-002" in rendered_output
+    assert "'EventID': 1" not in rendered_output
+    assert "Collected 2 events, emitted 1 alerts." in rendered_output
+
+
+def test_collect_demo_cli_options_parse_without_sysmon() -> None:
+    args = cli.build_parser().parse_args(
+        ["collect-demo", "--max-events", "30", "--alerts-only"]
+    )
+    show_args = cli.build_parser().parse_args(["collect-demo", "--show-events"])
+
+    assert args.mode == "collect-demo"
+    assert args.max_events == 30
+    assert args.alerts_only is True
+    assert args.show_events is False
+    assert show_args.max_events == 10
+    assert show_args.alerts_only is False
+    assert show_args.show_events is True

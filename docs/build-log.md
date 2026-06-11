@@ -140,3 +140,38 @@ be based on observed endpoint activity.
 **Next step:** Create safe, controlled trigger scenarios for specific
 detections and confirm that expected alerts are produced without affecting real
 user files or adding response behavior.
+
+## Safer Trigger-Test CLI Options
+
+**Why it matters:** Safe trigger testing needs enough recent telemetry to
+capture a controlled command without burying the expected alert in routine
+event output. Clear collection and display options make validation repeatable
+while preserving the collector's read-only safety boundary.
+
+**What changed:** `collect-demo` now accepts `--max-events N`, with a default of
+10. The `--alerts-only` option suppresses parsed event output but still sends
+every collected event through the detection engine, and `--show-events`
+explicitly prints parsed events. Every run ends with the collected-event and
+emitted-alert counts.
+
+**How to test it:**
+
+```powershell
+python -m argus.cli collect-demo
+python -m argus.cli collect-demo --max-events 30
+python -m argus.cli collect-demo --max-events 30 --alerts-only
+python -m argus.cli collect-demo --max-events 30 --show-events
+python -m pytest
+```
+
+The pytest coverage mocks collector output and does not require real Sysmon.
+
+**Next step:** In the controlled lab, run a harmless encoded PowerShell command
+that only writes text to the console, then confirm `ARGUS-002` fires from real
+Sysmon telemetry:
+
+```powershell
+$encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes("Write-Output 'Argus safe trigger'"))
+powershell.exe -NoProfile -EncodedCommand $encoded
+python -m argus.cli collect-demo --max-events 30 --alerts-only
+```

@@ -49,7 +49,13 @@ configure Sysmon, change Windows settings, or take response actions.
 
 ```powershell
 python -m argus.cli collect-demo
+python -m argus.cli collect-demo --max-events 30
+python -m argus.cli collect-demo --max-events 30 --alerts-only
 ```
+
+By default, collected events and any alerts are printed. Use `--alerts-only` to
+hide routine event output while still processing every collected event through
+the detection engine.
 
 ## Testing
 
