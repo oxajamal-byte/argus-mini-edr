@@ -25,6 +25,17 @@ Sysmon XML -> event_parser.py -> normalized event dictionary -> DetectionEngine 
 from one XML event. Missing fields are omitted, allowing different Sysmon event
 types to share the same parser without requiring every field.
 
+## Read-only Collection Pipeline
+
+```text
+Sysmon Operational channel -> collector.py -> event_parser.py -> DetectionEngine -> rules -> alerts
+```
+
+`collector.py` uses the read-only Windows Event Log query and render APIs. It
+does not install or configure Sysmon, change the channel, or modify Windows
+settings. Parsed Event IDs receive a normalized event type before being passed
+to the detection engine.
+
 ## Future Real-Telemetry Architecture
 
 ```text

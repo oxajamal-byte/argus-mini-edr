@@ -38,6 +38,16 @@ Windows Event Log:
 python -m argus.cli parse-demo
 ```
 
+## Read-only Collector
+
+The collector reads recent events from the existing Sysmon Operational channel
+if Sysmon is installed and the current user has access. It does not install or
+configure Sysmon, change Windows settings, or take response actions.
+
+```powershell
+python -m argus.cli collect-demo
+```
+
 ## Testing
 
 The test suite uses only synthetic events and pytest-managed temporary

@@ -7,6 +7,7 @@ from typing import Any
 from rich.console import Console
 from rich.pretty import Pretty
 
+from argus import collector
 from argus.engine import DetectionEngine
 from argus.event_parser import parse_sysmon_xml
 
@@ -99,9 +100,40 @@ def _demo_events() -> list[dict[str, Any]]:
     ]
 
 
+def run_collect_demo(
+    console: Console | None = None,
+    engine: DetectionEngine | None = None,
+) -> None:
+    """Read recent Sysmon events and pass them through the detection engine."""
+
+    console = console or Console()
+    if not collector.check_sysmon_channel():
+        console.print(f"[yellow]{collector.get_collector_status()}[/yellow]")
+        console.print("No changes were made. The collector only reads existing events.")
+        return
+
+    events = collector.read_recent_sysmon_events()
+    if not events:
+        console.print(f"[yellow]{collector.get_collector_status()}[/yellow]")
+
+    engine = engine or DetectionEngine(console=console)
+    for event in events:
+        console.print(Pretty(event, expand_all=True))
+        engine.process_event(event)
+
+    console.print(
+        f"[bold]Collected {len(events)} events, emitted "
+        f"{engine.state['alerts_emitted']} alerts.[/bold]"
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Argus Mini EDR behavioral detection engine")
-    parser.add_argument("mode", choices=("demo", "parse-demo"), help="Run a safe built-in demo")
+    parser.add_argument(
+        "mode",
+        choices=("demo", "parse-demo", "collect-demo"),
+        help="Run a safe built-in or read-only collection demo",
+    )
     args = parser.parse_args()
 
     if args.mode == "demo":
@@ -117,6 +149,8 @@ def main() -> None:
         console = Console()
         console.print("[bold]Parsed synthetic Sysmon event:[/bold]")
         console.print(Pretty(parsed_event, expand_all=True))
+    elif args.mode == "collect-demo":
+        run_collect_demo()
 
 
 if __name__ == "__main__":

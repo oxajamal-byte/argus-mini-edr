@@ -77,3 +77,22 @@ fields. The `parse-demo` CLI mode provides a readable manual demonstration.
 **Next step:** Implement a read-only Windows Event Log collector that passes
 retrieved Sysmon XML records through the parser without changing Sysmon
 configuration.
+
+## Read-only Windows Event Log Collector
+
+**What was added:** `collector.py` can check for the Sysmon Operational channel,
+query recent events in reverse chronological order, render each event as XML,
+parse it, and pass normalized dictionaries to the detection engine through the
+`collect-demo` command.
+
+**Why it matters:** Read-only collection allows detection logic to be validated
+against endpoint telemetry while preserving a clear safety boundary. The
+collector does not install or configure Sysmon, change Windows settings, or
+perform response actions.
+
+**How it was tested:** The Windows Event Log API boundary was mocked in pytest.
+Tests cover a missing channel, parsed mocked XML, event-handle cleanup, and the
+CLI collection path without requiring Sysmon or reading the real event log.
+
+**Next step:** Install Sysmon manually in a controlled lab and validate the
+read-only collector against real events before expanding collection scope.
