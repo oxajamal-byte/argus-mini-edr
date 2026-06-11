@@ -73,6 +73,21 @@ sandbox and is intended to validate file-burst detection safely.
 python examples/safe_ransomware_fixture.py --files 30 --rounds 3 --scope data/sandbox
 ```
 
+## Optional Sysmon Lab Configuration for File-Burst Testing
+
+The project-local lab configuration keeps Process Create telemetry enabled and
+enables Sysmon Event ID 11 FileCreate telemetry only for the Argus
+`data/sandbox/` path. It avoids broad file logging across the system and is
+intended for real telemetry validation of `ARGUS-004`.
+
+Applying the configuration is a manual Windows administration action. Argus
+does not update Sysmon configuration or Windows settings from code.
+
+```powershell
+cd C:\tools\Sysmon
+.\Sysmon64.exe -c C:\Users\Owner\Documents\Projects\argus-mini-edr\sysmon\argus-sysmon-config.xml
+```
+
 ## Testing
 
 The test suite uses only synthetic events and pytest-managed temporary

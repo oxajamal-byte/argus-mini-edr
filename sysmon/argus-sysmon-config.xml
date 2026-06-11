@@ -1,0 +1,25 @@
+<!--
+  Argus Mini EDR lab/demo Sysmon configuration.
+
+  WARNING: This configuration is intentionally scoped for controlled Argus
+  testing. FileCreate telemetry is included only for the project's
+  data\sandbox directory. Do not broaden this path without reviewing the
+  privacy, storage, and performance impact of additional file-event logging.
+
+  Applying this file is a manual lab action. Argus does not modify Sysmon or
+  Windows settings from code.
+-->
+<Sysmon schemaversion="4.90">
+  <EventFiltering>
+    <!-- Keep Process Create telemetry enabled for existing Argus rules. -->
+    <ProcessCreate onmatch="exclude" />
+
+    <!--
+      Include FileCreate telemetry only for the Argus-owned safe fixture path.
+      No broad system-wide FileCreate logging is enabled by this config.
+    -->
+    <FileCreate onmatch="include">
+      <TargetFilename condition="begin with">C:\Users\Owner\Documents\Projects\argus-mini-edr\data\sandbox\</TargetFilename>
+    </FileCreate>
+  </EventFiltering>
+</Sysmon>

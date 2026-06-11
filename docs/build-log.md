@@ -237,3 +237,24 @@ python -m pytest
 
 **Next step:** Connect the safe fixture's file-write activity to the telemetry
 and aggregation needed to validate `ARGUS-004`.
+
+## Scoped Sysmon FileCreate Lab Configuration
+
+**Decision:** Option B was selected for `ARGUS-004` validation: use real Sysmon
+file telemetry produced by the safe fixture instead of generating a fake
+file-burst summary event.
+
+**Why it matters:** Raw Sysmon Event ID 11 FileCreate records provide a more
+realistic validation path because Argus must collect and parse actual endpoint
+telemetry before applying stateful burst logic. This exercises the same
+collection boundary that a production-oriented detection would depend on and
+preserves the original event evidence for analysis.
+
+**Safety boundary:** `sysmon/argus-sysmon-config.xml` keeps Process Create
+telemetry enabled but includes FileCreate telemetry only when `TargetFilename`
+begins with the exact Argus `data/sandbox/` path. The configuration intentionally
+avoids broad file logging across the system. Applying it remains a manual lab
+administration action; project code does not modify Sysmon or Windows settings.
+
+**Next step:** Update `event_parser.py`, `collector.py`, and the stateful
+`ARGUS-004` rule to process bursts of Sysmon Event ID 11 FileCreate telemetry.

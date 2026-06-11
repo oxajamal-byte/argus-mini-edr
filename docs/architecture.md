@@ -47,4 +47,15 @@ selected records, and the parser converts provider-specific XML fields into a
 stable event dictionary. The detection engine and rules then operate without
 depending directly on Windows Event Log details.
 
+## Planned ARGUS-004 Live File-Telemetry Pipeline
+
+```text
+safe fixture -> Sysmon Event ID 11 FileCreate -> collector.py -> event_parser.py -> stateful ARGUS-004 rule -> alert
+```
+
+The safe fixture creates and appends harmless text only within
+`data/sandbox/`. The optional project-local Sysmon lab configuration limits
+FileCreate telemetry to that path. The next implementation phase will parse
+those real events and aggregate them into a stateful file-burst detection.
+
 Response remains alert-only until detections have been validated and tuned.
