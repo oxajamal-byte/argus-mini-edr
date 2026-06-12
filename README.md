@@ -104,7 +104,7 @@ PowerShell terminal:
 
 ```powershell
 cd C:\tools\Sysmon
-.\Sysmon64.exe -c C:\Users\Owner\Documents\Projects\argus-mini-edr\sysmon\argus-sysmon-config.xml
+.\Sysmon64.exe -c C:\Path\To\argus-mini-edr\sysmon\argus-sysmon-config.xml
 ```
 
 See [docs/demo-script.md](docs/demo-script.md) for the complete safe demo flow.
@@ -142,9 +142,27 @@ Live `ARGUS-004` file-burst alert from real Sysmon Event ID 11 telemetry.
 
 ### Project Overview
 
-README / project overview.
+README project overview.
 
-![README and project overview](docs/screenshots/readme-preview.png)
+![README project overview](docs/screenshots/readme-preview.png)
+
+### Architecture And Safe Testing
+
+README architecture and safe testing.
+
+![README architecture and safe testing](docs/screenshots/readme-overview2.png)
+
+### Demo Commands And Validated Results
+
+README demo commands and validated results.
+
+![README demo commands and validated results](docs/screenshots/readme-overview3.png)
+
+### Safety, Tech Stack, And Future Work
+
+README safety boundaries, tech stack, and future work.
+
+![README safety boundaries, tech stack, and future work](docs/screenshots/readme-overview4.png)
 
 ## Safety Boundaries
 
